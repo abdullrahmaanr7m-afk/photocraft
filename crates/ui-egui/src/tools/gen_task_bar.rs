@@ -445,12 +445,13 @@ pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) {
     let gen_ref = &mut *g;
     let body = |ui: &mut egui::Ui, asked: &mut Asked, gen_ref: &mut Gen, selection: bool| {
         if let Some(kind) = busy {
-            ui.add(egui::Spinner::new());
-            ui.label(match kind {
+            ui.add_sized([20.0, 22.0], egui::Spinner::new());
+            let text = match kind {
                 Kind::Remove => "Removing…",
                 Kind::Expand => "Expanding…",
                 Kind::Generate => "Generating…",
-            });
+            };
+            ui.add_sized([96.0, 22.0], egui::Label::new(text).selectable(false));
             if Button::new(label(tl!("Cancel"))).show(ui).clicked() {
                 asked.cancel = true;
             }
@@ -473,7 +474,8 @@ pub fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, area: egui::Rect) {
                 if Button::new(label("‹")).show(ui).clicked() {
                     asked.step = Some(-1);
                 }
-                ui.label(format!("{}/{}", v.current + 1, v.images.len()));
+                // A fixed size: a plain label would take the bar's whole height.
+                ui.add_sized([36.0, 22.0], egui::Label::new(format!("{}/{}", v.current + 1, v.images.len())).selectable(false));
                 if Button::new(label("›")).show(ui).clicked() {
                     asked.step = Some(1);
                 }
