@@ -64,6 +64,9 @@ craft = { workspace = true, features = ["dialogs", "update", "automation-agents"
 rayon = { workspace = true }
 # Safe native UI-language APIs (Windows/macOS); no subprocess or web dependency.
 sys-locale = "=0.3.2"
+# Generative tools (`tools/gen_task_bar.rs`): requests to the image servers and their PNGs.
+ureq = "3.5"
+png = "0.18"
 
 # Installed RAM for the GPU memory budget (`gpu_canvas::physical_memory`) and the user's decimal
 # symbol (`i18n::decimal_separator`, a registry read): the safe binding the desktop app already

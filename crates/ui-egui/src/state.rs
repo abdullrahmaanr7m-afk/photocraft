@@ -67,6 +67,8 @@ pub enum TaskBarContext {
     Frame { doc: u64, layer: u64 },
     /// A shape layer's bar for that layer.
     Shape { doc: u64, layer: u64 },
+    /// The generative bar for a document's selection.
+    Generate { doc: u64 },
 }
 
 /// The contextual task bar's context bookkeeping (#16758), kept out of saved state.

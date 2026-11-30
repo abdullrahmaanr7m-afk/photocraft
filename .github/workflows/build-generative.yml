@@ -1,0 +1,109 @@
+name: Build (generative fork)
+
+# Adnan's fork: builds PhotoCraft with the generative tools for Windows (x64, portable zip) and macOS
+# (Apple silicon, unsigned .app). Runs on pushes to the `generative` branch and by hand.
+on:
+  push:
+    branches: [generative]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-generative-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # Faster than the release profile's single codegen unit and thin LTO; the app runs a little slower.
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+  CARGO_PROFILE_RELEASE_LTO: "off"
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: cc9269cd8d8258785dac603fba3122e5d2556795
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - id: rust
+        uses: storytold/craft-common-actions/actions/rust-channel@main
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.toolchain }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        shell: bash
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+        run: cargo build --release -p photocraft -p photocraft-cli
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "PhotoCraft-Generative-windows-x64"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item target/release/photocraft.exe, target/release/photocraft-cli.exe $out
+          Copy-Item packaging/windows/portable.txt $out
+          Get-ChildItem craft-fonts/fonts -Recurse -Filter OFL.txt | ForEach-Object { Copy-Item $_.FullName (Join-Path $out ("OFL-" + $_.Directory.Name + ".txt")) }
+          Copy-Item LICENSE-MIT, LICENSE-APACHE, NOTICE, ATTRIBUTION.md $out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhotoCraft-Generative-windows-x64
+          path: PhotoCraft-Generative-windows-x64
+          retention-days: 30
+
+  macos:
+    name: macOS (Apple silicon)
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: cc9269cd8d8258785dac603fba3122e5d2556795
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - id: rust
+        uses: storytold/craft-common-actions/actions/rust-channel@main
+        with:
+          targets: aarch64-apple-darwin
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.toolchain }}
+          targets: ${{ steps.rust.outputs.targets }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Nightly identity
+        run: |
+          set -euo pipefail
+          base="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"].split("-")[0])')"
+          sha="$(git rev-parse HEAD)"
+          date="$(date -u +%Y-%m-%d)"
+          {
+            echo "PHOTOCRAFT_BUILD_SHA=$sha"
+            echo "PHOTOCRAFT_BUILD_DATE=$date"
+            echo "PHOTOCRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+          } >>"$GITHUB_ENV"
+      - name: Build the bundle
+        env:
+          PHOTOCRAFT_BUILD_CHANNEL: nightly-v1
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          DIST: ${{ runner.temp }}/dist
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+        run: bash packaging/macos/nightly.sh --arch aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhotoCraft-Generative-macos-arm64
+          path: ${{ runner.temp }}/dist/*.zip
+          retention-days: 30
+          compression-level: 0
