@@ -63,7 +63,7 @@ jobs:
 
   macos:
     name: macOS (Apple silicon)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4

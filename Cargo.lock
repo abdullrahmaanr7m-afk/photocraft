@@ -7097,6 +7097,7 @@ dependencies = [
  "photocraft-testkit",
  "photocraft-text",
  "photocraft-vector",
+ "png 0.18.1",
  "rayon",
  "roxmltree 0.21.2",
  "rustc-hash 2.1.3",
@@ -7105,6 +7106,7 @@ dependencies = [
  "sys-locale",
  "tempfile",
  "toml",
+ "ureq",
  "web-time",
  "winsafe",
 ]
